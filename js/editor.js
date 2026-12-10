@@ -2,7 +2,7 @@
 'use strict';
 
 const Editor = (() => {
-  const { h } = U;
+  const { h, icon } = U;
 
   /** Kategorie-Auswahl mit Möglichkeit, eine eigene Kategorie anzulegen. */
   function categorySelect(value, onPick) {
@@ -12,7 +12,7 @@ const Editor = (() => {
       sel.append(h('option', { value: '' }, '– Kategorie –'));
       for (const c of Store.categories()) sel.append(h('option', { value: c.id }, c.name));
       if (v && !Store.get('cat', v)) sel.append(h('option', { value: v }, '(gelöschte Kategorie)'));
-      sel.append(h('option', { value: '__new' }, '＋ Neue Kategorie…'));
+      sel.append(h('option', { value: '__new' }, '+ Neue Kategorie…'));
       sel.value = v || '';
       paint();
     };
@@ -73,11 +73,12 @@ const Editor = (() => {
       changed();
     };
     const tb = h('div', { class: 'rt-toolbar' },
-      h('button', { type: 'button', title: 'Fett', onmousedown: cmd('bold') }, h('b', null, 'B')),
-      h('button', { type: 'button', title: 'Kursiv', onmousedown: cmd('italic') }, h('i', null, 'I')),
-      h('button', { type: 'button', title: 'Aufzählung', onmousedown: cmd('insertUnorderedList') }, '• Liste'),
-      h('button', { type: 'button', title: 'Nummerierte Liste', onmousedown: cmd('insertOrderedList') }, '1. Liste'),
-      h('button', { type: 'button', title: 'Abschnitt Coaching-Punkte einfügen', onmousedown: coaching }, '🎯 Coaching-Punkte'));
+      h('button', { type: 'button', title: 'Fett', onmousedown: cmd('bold') }, icon('bold', 15)),
+      h('button', { type: 'button', title: 'Kursiv', onmousedown: cmd('italic') }, icon('italic', 15)),
+      h('button', { type: 'button', title: 'Aufzählung', onmousedown: cmd('insertUnorderedList') }, icon('list', 15)),
+      h('button', { type: 'button', title: 'Nummerierte Liste', onmousedown: cmd('insertOrderedList') }, icon('olist', 15)),
+      h('span', { class: 'rt-sep' }),
+      h('button', { type: 'button', title: 'Abschnitt Coaching-Punkte einfügen', onmousedown: coaching, class: 'rt-text' }, icon('target', 14), 'Coaching-Punkte'));
     // Touch-Geräte: mousedown kommt dort zuverlässig nach touchstart, Fokus bleibt erhalten.
     return h('div', { class: 'rt' }, tb, area);
   }
@@ -120,9 +121,9 @@ const Editor = (() => {
     async function draw() {
       zone.innerHTML = '';
       const actions = h('div', { class: 'img-actions' },
-        h('button', { type: 'button', class: 'btn small', onclick: pasteBtn }, '📋 Einfügen'),
-        h('button', { type: 'button', class: 'btn small', onclick: () => fileInput.click() }, '📁 Datei'),
-        imgId ? h('button', { type: 'button', class: 'btn small danger-ghost', title: 'Grafik entfernen', onclick: () => { imgId = null; onImage(null); draw(); } }, '✕') : null);
+        h('button', { type: 'button', class: 'btn small', onclick: pasteBtn }, icon('clipboard', 14), 'Einfügen'),
+        h('button', { type: 'button', class: 'btn small', onclick: () => fileInput.click() }, icon('folder', 14), 'Datei'),
+        imgId ? h('button', { type: 'button', class: 'btn small danger-ghost', title: 'Grafik entfernen', onclick: () => { imgId = null; onImage(null); draw(); } }, icon('trash', 14)) : null);
       if (imgId) {
         const im = h('img', { alt: 'Übungsgrafik' });
         zone.append(h('div', { class: 'img-preview' }, im), actions, fileInput);
@@ -132,9 +133,9 @@ const Editor = (() => {
       } else {
         zone.append(
           h('div', { class: 'img-empty' },
-            h('div', { class: 'img-empty-icon' }, '🖼️'),
-            h('div', null, 'Grafik hier einfügen'),
-            h('small', null, 'Strg+V / ⌘+V, Bild hineinziehen oder Knopf')),
+            h('div', { class: 'img-empty-icon' }, icon('image', 26)),
+            h('div', null, 'Grafik einfügen'),
+            h('small', null, 'Strg+V · ⌘+V · hineinziehen')),
           actions, fileInput);
       }
     }
@@ -164,18 +165,18 @@ const Editor = (() => {
 
     const card = h('div', { class: 'ex-card', style: { '--c': Store.cat(ex.cat).color } },
       h('div', { class: 'ex-head' },
-        opts.index != null ? h('span', { class: 'ex-num' }, opts.index + 1) : null,
+        opts.index != null ? h('span', { class: 'ex-num' }, String(opts.index + 1).padStart(2, '0')) : null,
         h('input', {
           class: 'ex-title', placeholder: 'Titel der Übung…', value: ex.title || '',
           oninput: (e) => set('title', e.target.value),
         }),
         h('div', { class: 'ex-tools' },
-          opts.onMove ? h('button', { class: 'icon-btn', title: 'Nach oben', disabled: !opts.canUp, onclick: () => { save.flush(); opts.onMove(-1); } }, '▲') : null,
-          opts.onMove ? h('button', { class: 'icon-btn', title: 'Nach unten', disabled: !opts.canDown, onclick: () => { save.flush(); opts.onMove(1); } }, '▼') : null,
+          opts.onMove ? h('button', { class: 'icon-btn', title: 'Nach oben', disabled: !opts.canUp, onclick: () => { save.flush(); opts.onMove(-1); } }, icon('up')) : null,
+          opts.onMove ? h('button', { class: 'icon-btn', title: 'Nach unten', disabled: !opts.canDown, onclick: () => { save.flush(); opts.onMove(1); } }, icon('down')) : null,
           menuButton([
-            opts.onDuplicate && ['⧉ Duplizieren', () => { save.flush(); opts.onDuplicate(); }],
-            opts.onSaveLib && ['📚 In Bibliothek speichern', () => { save.flush(); opts.onSaveLib(); }],
-            opts.onDelete && ['🗑 Löschen', () => { save.flush(); opts.onDelete(); }, 'danger'],
+            opts.onDuplicate && ['Duplizieren', () => { save.flush(); opts.onDuplicate(); }, '', 'copy'],
+            opts.onSaveLib && ['In Bibliothek speichern', () => { save.flush(); opts.onSaveLib(); }, '', 'book'],
+            opts.onDelete && ['Löschen', () => { save.flush(); opts.onDelete(); }, 'danger', 'trash'],
           ]))),
       h('div', { class: 'ex-meta' },
         categorySelect(ex.cat, (id) => {
@@ -207,9 +208,9 @@ const Editor = (() => {
   function menuButton(items) {
     items = items.filter(Boolean);
     const wrap = h('div', { class: 'menu-wrap' });
-    const btn = h('button', { class: 'icon-btn', title: 'Mehr', type: 'button' }, '⋯');
+    const btn = h('button', { class: 'icon-btn', title: 'Mehr', type: 'button' }, icon('more', 18));
     const menu = h('div', { class: 'menu' },
-      items.map(([label, fn, cls]) => h('button', { type: 'button', class: cls || '', onclick: () => { close(); fn(); } }, label)));
+      items.map(([label, fn, cls, ic]) => h('button', { type: 'button', class: cls || '', onclick: () => { close(); fn(); } }, ic ? icon(ic, 15) : h('span', { class: 'ic' }), label)));
     const close = () => { wrap.classList.remove('open'); document.removeEventListener('pointerdown', outside, true); };
     const outside = (e) => !wrap.contains(e.target) && close();
     btn.addEventListener('click', () => {

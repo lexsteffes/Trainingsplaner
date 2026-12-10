@@ -38,24 +38,22 @@ const Print = (() => {
   const totalMin = (t) => (t.exercises || []).reduce((s, e) => s + (Number(e.dur) || 0), 0);
 
   function headerBlock(t) {
-    const team = Store.team();
     const mins = totalMin(t);
     const c = attCounts(t);
-    const time = t.start ? `${t.start} – ${U.addMinutes(t.start, mins)}` : '–';
+    const time = t.start ? `${t.start}–${U.addMinutes(t.start, mins)}` : '–';
     const cell = (label, value) => h('div', { class: 'pb-cell' }, h('div', { class: 'pb-label' }, label), h('div', { class: 'pb-value' }, value || '–'));
     return h('div', { class: 'pb-block pb-header' },
       h('div', { class: 'pb-head-top' },
-        h('div', null,
-          h('div', { class: 'pb-kicker' }, 'Trainingsplan'),
-          h('div', { class: 'pb-team' }, team ? team.name : 'Mein Team')),
-        h('div', { class: 'pb-date' }, U.fmtDate(t.date, true))),
+        h('div', { class: 'pb-head-title' },
+          h('div', { class: 'pb-kicker' }, ['Trainingsplan', Store.teamName()].filter(Boolean).join('  ·  ')),
+          h('div', { class: 'pb-date' }, U.fmtDate(t.date, true))),
+        t.focus ? h('div', { class: 'pb-focus' }, h('div', { class: 'pb-label' }, 'Schwerpunkt'), h('div', null, t.focus)) : null),
       h('div', { class: 'pb-cells' },
         cell('Zeit', time),
         cell('Dauer', mins + ' Min'),
         cell('Ort', t.place),
         cell('Übungen', String((t.exercises || []).length)),
-        cell('Anwesend', `${c.yes} von ${c.total}`)),
-      t.focus ? h('div', { class: 'pb-focus' }, h('span', { class: 'pb-label' }, 'Schwerpunkt'), h('span', null, t.focus)) : null,
+        cell('Anwesend', `${c.yes} / ${c.total}`)),
       !U.isEmptyHtml(t.notes) ? h('div', { class: 'pb-notes' }, t.notes) : null);
   }
 
@@ -70,8 +68,8 @@ const Print = (() => {
         const from = clock;
         clock = clock ? U.addMinutes(clock, Number(e.dur) || 0) : '';
         return h('div', { class: 'pb-tl-seg', style: { flex: `${Math.max(Number(e.dur) || 0, 1)} 1 0`, '--c': c.color } },
-          h('div', { class: 'pb-tl-bar' }, h('b', null, i + 1), ` ${Number(e.dur) || 0}'`),
-          h('div', { class: 'pb-tl-lbl' }, from ? from + ' ' : '', c.name));
+          h('div', { class: 'pb-tl-bar' }),
+          h('div', { class: 'pb-tl-lbl' }, h('b', null, String(i + 1).padStart(2, '0')), ' ', from || '', h('br'), h('span', null, `${c.name} · ${Number(e.dur) || 0}'`)));
       }));
   }
 
@@ -83,9 +81,9 @@ const Print = (() => {
     const img = e.img ? h('img', { 'data-img': e.img, alt: '' }) : null;
     return h('div', { class: 'pb-block pb-ex', style: { '--c': c.color } },
       h('div', { class: 'pb-ex-head' },
-        h('span', { class: 'pb-num' }, i + 1),
+        h('span', { class: 'pb-num' }, String(i + 1).padStart(2, '0')),
         h('span', { class: 'pb-title' }, e.title || 'Übung ' + (i + 1)),
-        h('span', { class: 'pb-cat' }, c.name),
+        h('span', { class: 'pb-cat' }, h('i'), c.name),
         h('span', { class: 'pb-time' }, range ? range + ' · ' : '', h('b', null, dur + ' Min'))),
       (img || hasDesc)
         ? h('div', { class: 'pb-ex-body' + (img ? '' : ' noimg') + (hasDesc ? '' : ' nodesc') },
@@ -102,7 +100,7 @@ const Print = (() => {
       const list = players.filter((p) => (p.pos || 'MF') === pos.id);
       if (!list.length) return null;
       return h('div', { class: 'pb-att-col' },
-        h('div', { class: 'pb-att-pos' }, pos.name, h('span', null, ` ${list.filter((p) => t.att?.[p.id]?.s === 'yes').length}/${list.length}`)),
+        h('div', { class: 'pb-att-pos' }, pos.name, h('span', null, `${list.filter((p) => t.att?.[p.id]?.s === 'yes').length}/${list.length}`)),
         list.map((p) => {
           const a = (t.att && t.att[p.id]) || {};
           const st = STATUS[a.s || ''];
@@ -115,9 +113,9 @@ const Print = (() => {
     return h('div', { class: 'pb-block pb-att' },
       h('div', { class: 'pb-att-title' }, 'Anwesenheit',
         h('span', { class: 'pb-att-sum' },
-          h('span', { class: 'yes' }, `✓ ${c.yes}`), h('span', { class: 'no' }, `✕ ${c.no}`),
-          h('span', { class: 'maybe' }, `? ${c.maybe}`), c.none ? h('span', { class: 'none' }, `– ${c.none}`) : null,
-          h('span', null, `Σ ${c.total}`))),
+          h('span', { class: 'yes' }, `${c.yes} dabei`), h('span', { class: 'no' }, `${c.no} fehlen`),
+          c.maybe ? h('span', { class: 'maybe' }, `${c.maybe} unsicher`) : null, c.none ? h('span', { class: 'none' }, `${c.none} offen`) : null,
+          h('span', { class: 'total' }, `${c.total} gesamt`))),
       h('div', { class: 'pb-att-grid' }, cols));
   }
 
@@ -144,7 +142,7 @@ const Print = (() => {
   function footer(t, n, total) {
     const team = Store.team();
     return h('div', { class: 'pb-footer' },
-      h('span', null, `${team ? team.name : ''} · ${U.fmtDate(t.date, true)}${t.focus ? ' · ' + t.focus : ''}`),
+      h('span', null, `${Store.teamName() ? Store.teamName() + ' · ' : ''}${U.fmtDate(t.date, true)}${t.focus ? ' · ' + t.focus : ''}`),
       h('span', null, `Seite ${n}/${total}`));
   }
 

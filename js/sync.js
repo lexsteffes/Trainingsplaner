@@ -178,7 +178,16 @@ const Sync = (() => {
     }
   }
 
+  /** Verbindungscode: alle Zugangsdaten in einer Zeile, zum Übertragen auf weitere Geräte. */
+  const encodeCode = (c) => 'TP1:' + textToB64(JSON.stringify({ o: c.owner, r: c.repo, t: c.token }));
+  function decodeCode(text) {
+    const m = String(text || '').trim().match(/^TP1:([A-Za-z0-9+/=]+)$/);
+    if (!m) return null;
+    try { const j = JSON.parse(b64ToText(m[1])); return j.o && j.r && j.t ? { owner: j.o, repo: j.r, token: j.t } : null; } catch (e) { return null; }
+  }
+
   return {
+    encodeCode, decodeCode,
     start, run, test, cfg, setCfg, configured, lastSync,
     status: () => status,
     onStatus: (fn) => listeners.add(fn),

@@ -1,5 +1,5 @@
 /* Service Worker: macht die App offline verfügbar. Bei jeder Änderung VERSION erhöhen. */
-const VERSION = 'tp-v1.0.0';
+const VERSION = 'tp-v1.1.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/print.css',

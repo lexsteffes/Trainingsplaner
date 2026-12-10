@@ -72,6 +72,12 @@ const Store = (() => {
       }
       order++;
     }
+    // Team-Datensatz ohne Namen anlegen (updatedAt = 1 → Name von anderem Gerät gewinnt)
+    if (!recs.has(key('team', 'main'))) {
+      const r = { type: 'team', id: 'main', name: '', updatedAt: 1 };
+      recs.set(key('team', 'main'), r);
+      await tx('rec', 'readwrite', (s) => s.put(r, key('team', 'main')));
+    }
     try {
       navigator.storage && navigator.storage.persist && navigator.storage.persist();
     } catch (e) { /* egal */ }
@@ -161,7 +167,8 @@ const Store = (() => {
   }
 
   /* ---- Bequeme Zugriffe ---- */
-  const team = () => get('team', 'main');
+  const team = () => get('team', 'main') || { type: 'team', id: 'main', name: '' };
+  const teamName = () => (team().name || '').trim();
   const categories = () => all('cat').sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
   const cat = (id) => get('cat', id) || { id, name: id ? '(gelöscht)' : 'Ohne Kategorie', color: '#94a3b8' };
   const posOrder = (p) => Math.max(0, U.POS.findIndex((x) => x.id === p));
@@ -172,7 +179,7 @@ const Store = (() => {
   return {
     init, get, all, put, remove, mergeRemote, exportAll,
     putImage, getImage, imageIds, usedImageIds,
-    team, categories, cat, players, trainings,
+    team, teamName, categories, cat, players, trainings,
     onChange: (fn) => listeners.add(fn),
   };
 })();

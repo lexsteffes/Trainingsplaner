@@ -2,7 +2,7 @@
 'use strict';
 
 const App = (() => {
-  const { h } = U;
+  const { h, icon } = U;
   const view = () => document.getElementById('view');
   let current = localStorage.getItem('tp.view') || 'training';
   let pendingRemote = false;
@@ -19,42 +19,12 @@ const App = (() => {
 
   function render() {
     pendingRemote = false;
-    const team = Store.team();
-    document.getElementById('brandTeam').textContent = team ? team.name : 'Trainingsplaner';
+    document.getElementById('brandTeam').textContent = Store.teamName() || 'Trainingsplaner';
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === current));
     const v = view();
     v.innerHTML = '';
-    if (!team) return v.append(setupView());
     const fn = { training: trainingView, list: listView, squad: squadView, library: libraryView, settings: settingsView }[current] || trainingView;
     v.append(fn());
-  }
-
-  /* ================= Erster Start ================= */
-  function setupView() {
-    const name = h('input', { class: 'input big', placeholder: 'z.B. U17 Juniorinnen', autofocus: true });
-    const start = () => {
-      if (!name.value.trim()) return name.focus();
-      Store.put({ type: 'team', id: 'main', name: name.value.trim(), season: '' });
-      go('squad');
-      U.toast('Team angelegt – jetzt den Kader eintragen');
-    };
-    name.addEventListener('keydown', (e) => e.key === 'Enter' && start());
-    return h('div', { class: 'setup card' },
-      h('img', { src: 'icons/icon-192.png', width: 72, height: 72, alt: '' }),
-      h('h1', null, 'Willkommen im Trainingsplaner'),
-      h('p', null, 'Wie heißt deine Mannschaft?'),
-      name,
-      h('button', { class: 'btn primary big', onclick: start }, 'Los geht’s'),
-      h('div', { class: 'setup-alt' },
-        'Schon auf einem anderen Gerät eingerichtet? ',
-        h('a', { href: '#', onclick: (e) => { e.preventDefault(); current = 'settings'; v2settings(); } }, 'Synchronisierung verbinden')));
-  }
-  function v2settings() {
-    const v = view();
-    v.innerHTML = '';
-    v.append(h('div', { class: 'narrow' },
-      h('button', { class: 'btn ghost', onclick: () => render() }, '← Zurück'),
-      syncSection()));
   }
 
   /* ================= Training ================= */
@@ -91,9 +61,9 @@ const App = (() => {
     const t = currentTraining();
     if (!t) {
       return h('div', { class: 'empty card' },
-        h('div', { class: 'empty-icon' }, '📋'),
+        h('div', { class: 'empty-icon' }, icon('calendar', 30)),
         h('h2', null, 'Noch kein Training geplant'),
-        h('button', { class: 'btn primary big', onclick: () => { newTraining(); render(); } }, '+ Neues Training'));
+        h('button', { class: 'btn primary big', onclick: () => { newTraining(); render(); } }, icon('plus'), 'Neues Training'));
     }
     t.exercises = t.exercises || [];
     t.att = t.att || {};
@@ -131,15 +101,15 @@ const App = (() => {
           h('div', { class: 'kicker' }, 'Trainingseinheit'),
           h('h1', { class: 'tr-title' }, U.fmtDate(t.date, true))),
         h('div', { class: 'tr-actions' },
-          h('button', { class: 'btn primary', onclick: () => { saveSoon.flush(); preview(t); } }, '🖨 Vorschau & PDF'),
+          h('button', { class: 'btn primary', onclick: () => { saveSoon.flush(); preview(t); } }, icon('printer'), 'Vorschau & PDF'),
           Editor.menuButton([
-            ['+ Neues Training', () => { saveSoon.flush(); newTraining(); render(); U.toast('Neues Training angelegt'); }],
-            ['⧉ Als Vorlage duplizieren', () => { saveSoon.flush(); newTraining(t); render(); U.toast('Kopie angelegt (Datum heute)'); }],
-            ['📅 Alle Trainings', () => go('list')],
-            ['🗑 Training löschen', () => {
+            ['Neues Training', () => { saveSoon.flush(); newTraining(); render(); U.toast('Neues Training angelegt'); }, '', 'plus'],
+            ['Als Vorlage duplizieren', () => { saveSoon.flush(); newTraining(t); render(); U.toast('Kopie angelegt (Datum heute)'); }, '', 'copy'],
+            ['Alle Trainings', () => go('list'), '', 'calendar'],
+            ['Training löschen', () => {
               if (!confirm('Dieses Training wirklich löschen?')) return;
               Store.remove('training', t.id); setCurId(null); render();
-            }, 'danger'],
+            }, 'danger', 'trash'],
           ]))),
       h('div', { class: 'tr-fields' },
         field('Datum', bind('date', { type: 'date' })),
@@ -181,12 +151,12 @@ const App = (() => {
         save(); drawExercises();
         const cards = exList.querySelectorAll('.ex-title');
         cards[cards.length - 1]?.focus();
-      } }, '+ Übung hinzufügen'),
+      } }, icon('plus'), 'Übung hinzufügen'),
       h('button', { class: 'btn add', onclick: () => pickFromLibrary((lib) => {
         t.exercises.push({ id: U.uid(), title: lib.title, cat: lib.cat, dur: lib.dur, img: lib.img, desc: lib.desc });
         save(); drawExercises();
         U.toast('Übung eingefügt');
-      }) }, '📚 Aus Bibliothek'));
+      }) }, icon('book'), 'Aus Bibliothek'));
 
     drawExercises();
 
@@ -213,10 +183,10 @@ const App = (() => {
         h('div', { class: 'att-head' },
           h('h3', null, 'Anwesenheit'),
           h('div', { class: 'att-sum' },
-            h('span', { class: 'yes' }, '✓ ' + c.yes), h('span', { class: 'no' }, '✕ ' + c.no),
-            h('span', { class: 'maybe' }, '? ' + c.maybe), h('span', { class: 'muted' }, 'Σ ' + c.total))),
+            h('span', { class: 'yes' }, c.yes), h('span', { class: 'no' }, c.no),
+            h('span', { class: 'maybe' }, c.maybe), h('span', { class: 'muted' }, '/ ' + c.total))),
         players.length ? h('div', { class: 'att-quick' },
-          h('button', { class: 'btn small', onclick: () => { players.forEach((p) => { if (!t.att[p.id]?.s) t.att[p.id] = { s: 'yes' }; }); save(); draw(); } }, 'Offene → ✓'),
+          h('button', { class: 'btn small', onclick: () => { players.forEach((p) => { if (!t.att[p.id]?.s) t.att[p.id] = { s: 'yes' }; }); save(); draw(); } }, 'Offene auf ', icon('check', 13), ' setzen'),
           h('button', { class: 'btn small ghost', onclick: () => { if (confirm('Alle Rückmeldungen zurücksetzen?')) { t.att = {}; save(); draw(); } } }, 'Zurücksetzen')) : null,
         dl);
 
@@ -234,8 +204,8 @@ const App = (() => {
           h('span', { class: 'pos-badge pos-' + p.pos }, p.pos),
           h('span', { class: 'att-name' }, p.name),
           h('div', { class: 'seg' },
-            h('button', { class: 'yes' + (a.s === 'yes' ? ' on' : ''), title: 'Kommt', onclick: () => set(p.id, 'yes') }, '✓'),
-            h('button', { class: 'no' + (a.s === 'no' ? ' on' : ''), title: 'Kommt nicht', onclick: () => set(p.id, 'no') }, '✕'),
+            h('button', { class: 'yes' + (a.s === 'yes' ? ' on' : ''), title: 'Kommt', onclick: () => set(p.id, 'yes') }, icon('check', 15)),
+            h('button', { class: 'no' + (a.s === 'no' ? ' on' : ''), title: 'Kommt nicht', onclick: () => set(p.id, 'no') }, icon('x', 15)),
             h('button', { class: 'maybe' + (a.s === 'maybe' ? ' on' : ''), title: 'Unsicher', onclick: () => set(p.id, 'maybe') }, '?')),
           reason));
       }
@@ -265,8 +235,7 @@ const App = (() => {
   async function preview(t) {
     const root = document.getElementById('printRoot');
     const oldTitle = document.title;
-    const team = Store.team();
-    document.title = `Training ${t.date} ${team ? team.name : ''}`.trim();
+    document.title = `Training ${t.date} ${Store.teamName()}`.trim();
     const info = h('span', { class: 'pv-info' }, 'Wird erstellt…');
     const close = () => {
       bar.remove(); root.innerHTML = '';
@@ -277,9 +246,9 @@ const App = (() => {
     };
     const onKey = (e) => e.key === 'Escape' && close();
     const bar = h('div', { class: 'pv-bar' },
-      h('button', { class: 'btn ghost', onclick: close }, '← Zurück'),
+      h('button', { class: 'btn ghost', onclick: close }, icon('back'), 'Zurück'),
       info,
-      h('button', { class: 'btn primary', onclick: () => window.print() }, '🖨 Drucken / als PDF sichern'));
+      h('button', { class: 'btn primary', onclick: () => window.print() }, icon('printer'), 'Drucken / PDF'));
     document.body.append(bar);
     document.body.classList.add('previewing');
     document.addEventListener('keydown', onKey);
@@ -294,13 +263,13 @@ const App = (() => {
     info.className = 'pv-info' + (res.fits ? '' : ' warn');
     info.textContent = res.fits
       ? `${res.pages} Seite${res.pages > 1 ? 'n' : ''}${res.pages === 2 ? ' (Vorder- und Rückseite)' : ''}` + (pct < 100 ? ' · automatisch verkleinert' : '')
-      : `⚠ ${res.pages} Seiten – passt nicht auf ein Blatt. Beschreibungen kürzen oder Grafiken entfernen.`;
+      : `${res.pages} Seiten – passt nicht auf ein Blatt. Beschreibungen kürzen oder Grafiken entfernen.`;
   }
 
   /* ================= Bibliothek ================= */
   function saveToLibrary(ex) {
     Store.put({ type: 'lib', id: U.uid(), title: ex.title, cat: ex.cat, dur: ex.dur, img: ex.img, desc: ex.desc });
-    U.toast('In Bibliothek gespeichert 📚');
+    U.toast('In Bibliothek gespeichert');
   }
 
   function libFilterBar(state, onChange) {
@@ -351,7 +320,7 @@ const App = (() => {
       const items = libSorted().filter(libMatches(state));
       if (!items.length) {
         list.append(h('div', { class: 'empty card' },
-          h('div', { class: 'empty-icon' }, '📚'),
+          h('div', { class: 'empty-icon' }, icon('book', 30)),
           h('p', null, Store.all('lib').length ? 'Nichts gefunden.' : 'Hier sammelst du deine Lieblingsübungen. Im Training über ⋯ → „In Bibliothek speichern“, oder direkt hier anlegen.')));
       }
       for (const l of items) {
@@ -369,7 +338,7 @@ const App = (() => {
         h('button', { class: 'btn primary', onclick: () => {
           Store.put({ type: 'lib', id: U.uid(), title: '', cat: '', dur: 15, img: null, desc: '' });
           state.q = ''; state.cat = ''; render();
-        } }, '+ Neue Übung')),
+        } }, icon('plus'), 'Neue Übung')),
       libFilterBar(state, draw), list);
   }
 
@@ -392,16 +361,16 @@ const App = (() => {
           h('b', null, t.focus || 'Training ohne Schwerpunkt'),
           h('div', { class: 'cat-strip' }, (t.exercises || []).map((e) => h('span', { style: { background: Store.cat(e.cat).color, flex: Math.max(1, Number(e.dur) || 1) }, title: `${e.title} (${e.dur}')` }))),
           h('div', { class: 'muted small' }, `${t.start || ''} · ${mins} Min · ${(t.exercises || []).length} Übungen${t.place ? ' · ' + t.place : ''}`)),
-        h('div', { class: 'tr-att' }, h('span', { class: 'yes' }, '✓ ' + c.yes), h('span', { class: 'no' }, '✕ ' + c.no), c.maybe ? h('span', { class: 'maybe' }, '? ' + c.maybe) : null),
+        h('div', { class: 'tr-att' }, h('span', { class: 'yes' }, icon('check', 13), c.yes), h('span', { class: 'no' }, icon('x', 13), c.no), c.maybe ? h('span', { class: 'maybe' }, '? ' + c.maybe) : null),
         Editor.menuButton([
-          ['⧉ Als Vorlage duplizieren', () => { newTraining(t); go('training'); }],
-          ['🗑 Löschen', () => { if (confirm('Training löschen?')) { Store.remove('training', t.id); render(); } }, 'danger'],
+          ['Als Vorlage duplizieren', () => { newTraining(t); go('training'); }, '', 'copy'],
+          ['Löschen', () => { if (confirm('Training löschen?')) { Store.remove('training', t.id); render(); } }, 'danger', 'trash'],
         ]));
     };
     return h('div', { class: 'page' },
       h('div', { class: 'page-head' },
         h('h1', null, 'Alle Trainings'),
-        h('button', { class: 'btn primary', onclick: () => { newTraining(); go('training'); } }, '+ Neues Training')),
+        h('button', { class: 'btn primary', onclick: () => { newTraining(); go('training'); } }, icon('plus'), 'Neues Training')),
       upcoming.length ? [h('h2', { class: 'section-title' }, 'Geplant'), upcoming.map(row)] : null,
       past.length ? [h('h2', { class: 'section-title' }, 'Vergangen'), past.map(row)] : null,
       !all.length ? h('div', { class: 'empty card' }, h('p', null, 'Noch keine Trainings.')) : null);
@@ -419,11 +388,10 @@ const App = (() => {
       }
       return n ? { pct: Math.round((yes / n) * 100), yes, n } : null;
     };
-    const teamName = h('input', { class: 'input big-inline', value: team.name });
+    const teamName = h('input', { class: 'input big-inline', value: team.name || '', placeholder: 'Name der Mannschaft (optional)' });
     teamName.addEventListener('change', () => {
-      if (!teamName.value.trim()) return;
-      Store.put({ ...team, name: teamName.value.trim() });
-      document.getElementById('brandTeam').textContent = teamName.value.trim();
+      Store.put({ ...Store.team(), name: teamName.value.trim() });
+      document.getElementById('brandTeam').textContent = Store.teamName() || 'Trainingsplaner';
     });
 
     const list = h('div', { class: 'squad-list' });
@@ -445,7 +413,7 @@ const App = (() => {
               st ? [h('div', { class: 'bar' }, h('span', { style: { width: st.pct + '%' } })), h('small', null, st.pct + '%')] : h('small', { class: 'muted' }, '–')),
             h('button', { class: 'icon-btn danger-ghost', title: 'Entfernen', onclick: () => {
               if (confirm(`${p.name} aus dem Kader entfernen?`)) { Store.remove('player', p.id); draw(); }
-            } }, '✕')));
+            } }, icon('trash'))));
         }
       }
       if (!players.length) list.append(h('div', { class: 'empty card' }, h('p', null, 'Füge oben deine Spielerinnen hinzu.')));
@@ -461,56 +429,84 @@ const App = (() => {
   /* ================= Einstellungen ================= */
   function syncSection() {
     const c = Sync.cfg() || {};
-    const owner = h('input', { class: 'input', placeholder: 'dein-github-name', value: c.owner || '', autocapitalize: 'off', autocorrect: 'off' });
-    const repo = h('input', { class: 'input', placeholder: 'trainingsplaner-daten', value: c.repo || '', autocapitalize: 'off', autocorrect: 'off' });
-    const token = h('input', { class: 'input', type: 'password', placeholder: 'github_pat_…', value: c.token || '', autocomplete: 'off' });
+    const host = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
+    const owner = h('input', { class: 'input', placeholder: 'GitHub-Benutzername', value: c.owner || host, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+    const repo = h('input', { class: 'input', value: c.repo || 'trainingsplaner-daten', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+    const token = h('input', { class: 'input mono', type: 'password', placeholder: 'Schlüssel (github_pat_…) oder Verbindungscode', autocomplete: 'off', spellcheck: 'false' });
     const msg = h('div', { class: 'sync-msg' });
-    const st = Sync.status();
     const showStatus = () => {
       if (!msg.isConnected && msg.dataset.shown) return;
       msg.dataset.shown = '1';
       const s = Sync.status();
       msg.className = 'sync-msg ' + s.state;
-      msg.textContent = Sync.configured()
-        ? `${s.msg || ''} · Letzter Abgleich: ${U.fmtAgo(Sync.lastSync())}`
-        : 'Nicht verbunden – Daten liegen nur auf diesem Gerät.';
+      msg.textContent = Sync.configured() ? `${s.msg || 'Bereit'} · letzter Abgleich ${U.fmtAgo(Sync.lastSync())}` : '';
     };
-    showStatus();
     Sync.onStatus(showStatus);
+
     const connect = async () => {
-      const cfg = { owner: owner.value.trim(), repo: repo.value.trim(), token: token.value.trim() };
-      if (!cfg.owner || !cfg.repo || !cfg.token) return U.toast('Bitte alle drei Felder ausfüllen', 'err');
-      msg.textContent = 'Teste Verbindung…';
+      let cfg = { owner: owner.value.trim(), repo: repo.value.trim(), token: token.value.trim() };
+      const code = Sync.decodeCode(cfg.token);
+      if (code) cfg = code;
+      if (!cfg.token) return U.toast('Bitte den Schlüssel einfügen', 'err');
+      if (!cfg.owner || !cfg.repo) return U.toast('Bitte GitHub-Name und Datenordner prüfen (Erweitert)', 'err');
+      msg.className = 'sync-msg'; msg.textContent = 'Verbinde…';
       const r = await Sync.test(cfg);
       if (!r.ok) { msg.className = 'sync-msg error'; msg.textContent = r.msg; return; }
       if (r.warn) alert(r.warn);
-      U.toast('Verbunden ✓');
+      U.toast('Verbunden');
       await Sync.run();
       render();
     };
-    void st;
-    return h('div', { class: 'card settings-block' },
-      h('h2', null, '☁️ Synchronisierung zwischen Geräten'),
-      h('p', { class: 'muted' }, 'Deine Daten werden in einem privaten GitHub-Repository gespeichert. Auf jedem Gerät einmal hier eintragen – danach gleicht die App automatisch ab, sobald Internet da ist. Offline arbeitest du einfach weiter.'),
-      h('details', { class: 'howto' },
-        h('summary', null, 'Anleitung: so richtest du es einmalig ein'),
-        h('ol', null,
-          h('li', null, 'Auf github.com ein neues ', h('b', null, 'privates'), ' Repository anlegen, z.B. „trainingsplaner-daten“ (Haken bei „Add a README“ setzen).'),
-          h('li', null, 'Profilbild → Settings → Developer settings → Personal access tokens → ', h('b', null, 'Fine-grained tokens'), ' → Generate new token.'),
-          h('li', null, 'Name: „Trainingsplaner“, Ablaufdatum wählen, bei Repository access „Only select repositories“ → dein Daten-Repository.'),
-          h('li', null, 'Permissions → Repository permissions → ', h('b', null, 'Contents: Read and write'), '. Token erstellen und kopieren.'),
-          h('li', null, 'Hier GitHub-Name, Repository-Name und Token eintragen → „Verbinden“. Auf den anderen Geräten dasselbe.'))),
-      h('div', { class: 'form-grid' },
-        h('label', { class: 'field' }, h('span', null, 'GitHub-Benutzername'), owner),
-        h('label', { class: 'field' }, h('span', null, 'Daten-Repository'), repo),
-        h('label', { class: 'field full' }, h('span', null, 'Zugriffs-Token'), token)),
-      msg,
-      h('div', { class: 'btn-row' },
-        h('button', { class: 'btn primary', onclick: connect }, Sync.configured() ? 'Speichern & testen' : 'Verbinden'),
-        Sync.configured() ? h('button', { class: 'btn', onclick: () => Sync.run() }, '↻ Jetzt abgleichen') : null,
-        Sync.configured() ? h('button', { class: 'btn ghost', onclick: () => {
-          if (confirm('Synchronisierung auf diesem Gerät trennen? (Daten bleiben erhalten)')) { Sync.setCfg(null); Sync.run(); render(); }
-        } }, 'Trennen') : null));
+
+    const copyCode = async () => {
+      const code = Sync.encodeCode(Sync.cfg());
+      try {
+        await navigator.clipboard.writeText(code);
+        U.toast('Verbindungscode kopiert');
+      } catch (e) {
+        const ta = h('textarea', { class: 'input mono', rows: 4, readonly: true }, code);
+        U.modal('Verbindungscode', h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Code markieren und kopieren:'), ta));
+        ta.select();
+      }
+    };
+
+    const ext = (href, label) => h('a', { class: 'btn', href, target: '_blank', rel: 'noopener' }, label, icon('external', 14));
+    const head = h('div', { class: 'block-head' }, h('h2', null, icon('cloud', 18), 'Synchronisierung'), msg);
+
+    if (Sync.configured()) {
+      showStatus();
+      const cur = Sync.cfg();
+      return h('div', { class: 'card settings-block' }, head,
+        h('p', { class: 'muted' }, 'Dieses Gerät gleicht seine Daten automatisch mit dem privaten Datenordner ', h('b', null, `${cur.owner}/${cur.repo}`), ' ab.'),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn', onclick: () => Sync.run() }, icon('refresh'), 'Jetzt abgleichen'),
+          h('button', { class: 'btn', onclick: copyCode }, icon('key'), 'Code für weiteres Gerät kopieren'),
+          h('button', { class: 'btn ghost', onclick: () => {
+            if (confirm('Synchronisierung auf diesem Gerät trennen? (Die Daten bleiben auf dem Gerät.)')) { Sync.setCfg(null); Sync.run(); render(); }
+          } }, 'Trennen')),
+        h('p', { class: 'muted small' }, 'Weiteres Gerät: Code hier kopieren, an dich selbst schicken (z.B. per AirDrop oder Notiz) und dort unter Einstellungen → Synchronisierung einfügen. Der Code ist wie ein Passwort – nicht weitergeben.'));
+    }
+
+    const o = () => owner.value.trim();
+    const repoUrl = () => `https://github.com/new?name=${encodeURIComponent(repo.value.trim())}&visibility=private&description=${encodeURIComponent('Daten der Trainingsplaner-App')}`;
+    const tokenUrl = () => `https://github.com/settings/personal-access-tokens/new?name=Trainingsplaner&description=${encodeURIComponent('Synchronisierung der Trainingsplaner-App')}${o() ? '&target_name=' + encodeURIComponent(o()) : ''}&expires_in=none&contents=write`;
+    const step = (n, title, body) => h('div', { class: 'step' }, h('div', { class: 'step-n' }, n), h('div', { class: 'step-body' }, h('div', { class: 'step-title' }, title), body));
+
+    return h('div', { class: 'card settings-block' }, head,
+      h('p', { class: 'muted' }, 'Damit iPad, Laptop und Computer dieselben Trainings sehen, braucht die App einen gemeinsamen Speicherort im Internet. Das ist ein ', h('b', null, 'privater Ordner in deinem GitHub-Konto'), ', den nur du sehen kannst. Der Schlüssel erlaubt der App, ausschließlich in diesen Ordner zu schreiben.'),
+      h('div', { class: 'callout' }, h('b', null, 'Schon auf einem anderen Gerät eingerichtet? '), 'Dann nur den Verbindungscode unten bei Schritt 3 einfügen.'),
+      step(1, 'Privaten Datenordner anlegen', h('div', { class: 'stack' },
+        h('p', { class: 'muted small' }, 'Öffnet GitHub mit allem vorausgefüllt. Nur unten auf „Create repository“ klicken.'),
+        h('div', null, h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: '#', onclick: (e) => { e.currentTarget.href = repoUrl(); } }, 'Datenordner anlegen', icon('external', 14))))),
+      step(2, 'Schlüssel erstellen', h('div', { class: 'stack' },
+        h('p', { class: 'muted small' }, 'Bei „Repository access“ → „Only select repositories“ → ', h('b', null, repo.value), ' wählen. Prüfen, dass bei „Contents“ „Read and write“ steht. Dann „Generate token“ und den Schlüssel kopieren.'),
+        h('div', null, h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: '#', onclick: (e) => { e.currentTarget.href = tokenUrl(); } }, 'Schlüssel erstellen', icon('external', 14))))),
+      step(3, 'Schlüssel einfügen', h('div', { class: 'stack' },
+        h('div', { class: 'inline-form' }, token, h('button', { class: 'btn primary', onclick: connect }, 'Verbinden')),
+        h('details', { class: 'adv' }, h('summary', null, 'Erweitert'),
+          h('div', { class: 'form-grid' },
+            h('label', { class: 'field' }, h('span', null, 'GitHub-Benutzername'), owner),
+            h('label', { class: 'field' }, h('span', null, 'Datenordner (Repository)'), repo))))));
   }
 
   function categoriesSection() {
@@ -528,14 +524,14 @@ const App = (() => {
         list.append(h('div', { class: 'cat-row' },
           h('input', { type: 'color', value: c.color, onchange: (e) => { c.color = e.target.value; Store.put(c); } }),
           h('input', { class: 'input', value: c.name, onchange: (e) => { if (e.target.value.trim()) { c.name = e.target.value.trim(); Store.put(c); } } }),
-          h('button', { class: 'icon-btn', disabled: i === 0, onclick: move(-1) }, '▲'),
-          h('button', { class: 'icon-btn', disabled: i === cats.length - 1, onclick: move(1) }, '▼'),
-          h('button', { class: 'icon-btn danger-ghost', title: 'Löschen', onclick: () => { if (confirm(`Kategorie „${c.name}“ löschen?`)) { Store.remove('cat', c.id); draw(); } } }, '✕')));
+          h('button', { class: 'icon-btn', disabled: i === 0, onclick: move(-1) }, icon('up')),
+          h('button', { class: 'icon-btn', disabled: i === cats.length - 1, onclick: move(1) }, icon('down')),
+          h('button', { class: 'icon-btn danger-ghost', title: 'Löschen', onclick: () => { if (confirm(`Kategorie „${c.name}“ löschen?`)) { Store.remove('cat', c.id); draw(); } } }, icon('trash'))));
       });
     };
     draw();
     return h('div', { class: 'card settings-block' },
-      h('h2', null, '🏷 Kategorien'),
+      h('h2', null, icon('tag', 18), 'Kategorien'),
       list,
       h('button', { class: 'btn', onclick: () => {
         const name = prompt('Name der neuen Kategorie:');
@@ -573,23 +569,23 @@ const App = (() => {
 
   function settingsView() {
     const team = Store.team();
-    const name = h('input', { class: 'input', value: team.name });
-    name.addEventListener('change', () => { if (name.value.trim()) { Store.put({ ...team, name: name.value.trim() }); render(); } });
+    const name = h('input', { class: 'input', value: team.name || '', placeholder: 'optional – erscheint oben auf dem PDF' });
+    name.addEventListener('change', () => { Store.put({ ...Store.team(), name: name.value.trim() }); render(); });
     return h('div', { class: 'page narrow' },
       h('div', { class: 'page-head' }, h('h1', null, 'Einstellungen')),
       h('div', { class: 'card settings-block' },
-        h('h2', null, '⚽ Mannschaft'),
+        h('h2', null, icon('users', 18), 'Mannschaft'),
         h('label', { class: 'field' }, h('span', null, 'Name der Mannschaft'), name)),
       syncSection(),
       categoriesSection(),
       h('div', { class: 'card settings-block' },
-        h('h2', null, '💾 Sicherung'),
+        h('h2', null, icon('download', 18), 'Sicherung'),
         h('p', { class: 'muted' }, 'Zusätzliche Sicherung als Datei (inkl. Grafiken) – z.B. vor Saisonende.'),
         h('div', { class: 'btn-row' },
-          h('button', { class: 'btn', onclick: exportBackup }, '↓ Sicherung herunterladen'),
-          h('button', { class: 'btn', onclick: importBackup }, '↑ Sicherung einlesen'))),
+          h('button', { class: 'btn', onclick: exportBackup }, icon('download'), 'Sicherung herunterladen'),
+          h('button', { class: 'btn', onclick: importBackup }, icon('upload'), 'Sicherung einlesen'))),
       h('div', { class: 'card settings-block' },
-        h('h2', null, '📱 Als App installieren'),
+        h('h2', null, icon('phone', 18), 'Als App installieren'),
         h('ul', { class: 'muted' },
           h('li', null, h('b', null, 'iPad / iPhone: '), 'in Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm“.'),
           h('li', null, h('b', null, 'Windows / Mac (Chrome oder Edge): '), 'in der Adresszeile auf das Installieren-Symbol ⊕ klicken.'),
@@ -617,7 +613,7 @@ const App = (() => {
     };
     upd(Sync.status());
     Sync.onStatus(upd);
-    pill.addEventListener('click', () => (Store.team() ? go('settings') : v2settings()));
+    pill.addEventListener('click', () => go('settings'));
   }
 
   async function init() {
@@ -638,7 +634,7 @@ const App = (() => {
           const nw = reg.installing;
           nw && nw.addEventListener('statechange', () => {
             if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              const b = h('button', { class: 'update-banner', onclick: () => location.reload() }, '✨ Neue Version verfügbar – tippen zum Aktualisieren');
+              const b = h('button', { class: 'update-banner', onclick: () => location.reload() }, 'Neue Version verfügbar – tippen zum Aktualisieren');
               document.body.append(b);
             }
           });
@@ -650,7 +646,7 @@ const App = (() => {
   return { init, render };
 })();
 
-const APP_VERSION = '1.0.0'; // zusammen mit VERSION in sw.js erhöhen
+const APP_VERSION = '1.1.0'; // zusammen mit VERSION in sw.js erhöhen
 document.addEventListener('DOMContentLoaded', () => App.init().catch((e) => {
   document.getElementById('view').textContent = 'Fehler beim Start: ' + e.message;
   console.error(e);
