@@ -2,45 +2,38 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trainingsplaner</title>
-<meta name="theme-color" content="#1d4ed8">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Training">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainingsplaner → Taktiktafel</title>
+<meta http-equiv="refresh" content="0; url=https://lexsteffes.github.io/Taktiktafel/#/training">
 <link rel="icon" href="icons/favicon.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/print.css">
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #E6ECE5; color: #17211B; display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; text-align: center; }
+  a { color: #1E6B42; font-weight: 600; }
+  p { margin: 8px 0; }
+  small { color: #6B776F; }
+</style>
+<script>
+  // Alten Offline-Speicher des Trainingsplaners abmelden, dann weiter zur Taktiktafel
+  (async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.filter((r) => /\/Trainingsplaner\/$/.test(new URL(r.scope).pathname)).map((r) => r.unregister()));
+      }
+      if (window.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => /^tp-v/.test(k)).map((k) => caches.delete(k)));
+      }
+    } catch (e) { /* egal */ }
+    location.replace('https://lexsteffes.github.io/Taktiktafel/#/training');
+  })();
+</script>
 </head>
 <body>
-<div id="app">
-  <header class="topbar">
-    <div class="brand">
-      <img src="icons/icon-192.png" alt="" width="32" height="32">
-      <div class="brand-team" id="brandTeam">Trainingsplaner</div>
-    </div>
-    <nav class="tabs" id="tabs">
-      <button data-view="training">Training</button>
-      <button data-view="list">Alle Trainings</button>
-      <button data-view="squad">Kader</button>
-      <button data-view="library">Bibliothek</button>
-      <button data-view="settings">Einstellungen</button>
-    </nav>
-    <button class="sync-pill" id="syncPill" title="Synchronisierung"><span class="dot"></span><span class="txt">Lokal</span></button>
-  </header>
-  <main id="view"></main>
-</div>
-<div id="printRoot" aria-hidden="true"></div>
-<div id="toast"></div>
-<script src="js/util.js"></script>
-<script src="js/store.js"></script>
-<script src="js/images.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/print.js"></script>
-<script src="js/editor.js"></script>
-<script src="js/app.js"></script>
+  <div>
+    <p>Der Trainingsplaner ist jetzt Teil der <b>Taktiktafel</b>.</p>
+    <p><a href="https://lexsteffes.github.io/Taktiktafel/#/training">Weiter zur Taktiktafel →</a></p>
+    <p><small>Alte Version: <a href="alt/">Trainingsplaner (alt)</a></small></p>
+  </div>
 </body>
 </html>
