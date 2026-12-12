@@ -1,46 +1,6 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
+<!doctype html>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trainingsplaner</title>
-<meta name="theme-color" content="#1d4ed8">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Training">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/print.css">
-</head>
-<body>
-<div id="app">
-  <header class="topbar">
-    <div class="brand">
-      <img src="icons/icon-192.png" alt="" width="32" height="32">
-      <div class="brand-team" id="brandTeam">Trainingsplaner</div>
-    </div>
-    <nav class="tabs" id="tabs">
-      <button data-view="training">Training</button>
-      <button data-view="list">Alle Trainings</button>
-      <button data-view="squad">Kader</button>
-      <button data-view="library">Bibliothek</button>
-      <button data-view="settings">Einstellungen</button>
-    </nav>
-    <button class="sync-pill" id="syncPill" title="Synchronisierung"><span class="dot"></span><span class="txt">Lokal</span></button>
-  </header>
-  <main id="view"></main>
-</div>
-<div id="printRoot" aria-hidden="true"></div>
-<div id="toast"></div>
-<script src="js/util.js"></script>
-<script src="js/store.js"></script>
-<script src="js/images.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/print.js"></script>
-<script src="js/editor.js"></script>
-<script src="js/app.js"></script>
-</body>
-</html>
+<meta http-equiv="refresh" content="0; url=https://lexsteffes.github.io/Taktiktafel/#/training">
+<script>navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => x.unregister())); location.replace('https://lexsteffes.github.io/Taktiktafel/#/training')</script>
+<a href="https://lexsteffes.github.io/Taktiktafel/#/training">Zur Taktiktafel</a>
